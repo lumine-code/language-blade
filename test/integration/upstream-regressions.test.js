@@ -1,15 +1,11 @@
-const { describe, beforeEach, afterEach, it } = require("node:test");
+const { describe, beforeEach, it } = require("node:test");
 const assert = require("node:assert/strict");
 describe("Blade upstream parser regressions", () => {
   let editor;
 
-  beforeEach(async () => {
-    await lumine.packages.activatePackage("language-blade");
-    editor = await lumine.workspace.open();
-    editor.setGrammar(lumine.grammars.grammarForScopeName("text.html.php.blade"));
+  beforeEach(async (t) => {
+    editor = await globalThis.grammarFixtures.open(t, "language-blade", "text.html.php.blade");
   });
-
-  afterEach(() => editor?.destroy());
 
   it("keeps nested conditional branches with their own directives", async () => {
     editor.setText(

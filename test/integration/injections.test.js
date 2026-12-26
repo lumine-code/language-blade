@@ -43,7 +43,7 @@ describe("Blade injections", () => {
     await editor.languageMode.ready;
   });
 
-  it("parses the fixture without error", async () => {
+  it("parses the fixture without error", () => {
     assert.equal(
       editor.getBuffer().getLanguageMode().rootLanguageLayer.tree.rootNode.hasError,
       false,
