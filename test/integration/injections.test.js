@@ -1,3 +1,5 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 
@@ -8,9 +10,9 @@ const path = require("path");
 // PHP — no `<?php` to enter PHP mode — so the interesting assertions are about
 // which grammar an injection resolved to and over exactly which range.
 
-const FIXTURE = path.join(__dirname, "fixtures", "sample.blade.php");
+const FIXTURE = path.join(__dirname, "../../spec/fixtures", "sample.blade.php");
 const packagePath = (name) => {
-  const sibling = path.resolve(__dirname, "..", "..", name);
+  const sibling = path.resolve(__dirname, "../../..", name);
   return fs.existsSync(sibling) ? sibling : name;
 };
 
@@ -42,7 +44,8 @@ describe("Blade injections", () => {
   });
 
   it("parses the fixture without error", async () => {
-    expect(editor.getBuffer().getLanguageMode().rootLanguageLayer.tree.rootNode.hasError).toBe(
+    assert.equal(
+      editor.getBuffer().getLanguageMode().rootLanguageLayer.tree.rootNode.hasError,
       false,
     );
   });
@@ -51,14 +54,14 @@ describe("Blade injections", () => {
     // `source.php.only` is what makes `{{ $x }}` parse at all: `source.php`
     // starts in text mode and needs a literal `<?php` inside the range.
     const grammar = lumine.grammars.treeSitterGrammarForLanguageString("php_only");
-    expect(grammar?.scopeName).toBe("source.php.only");
+    assert.equal(grammar?.scopeName, "source.php.only");
   });
 
   it("injects PHP into an echo", () => {
     const position = positionOf(editor, "{{ $user->name }}", 4);
     const scopes = scopesAt(editor, position);
-    expect(scopes).toContain("source.php.only");
-    expect(scopes).toContain("meta.embedded.line.php");
+    assert.ok(scopes.includes("source.php.only"));
+    assert.ok(scopes.includes("meta.embedded.line.php"));
   });
 
   it("injects PHP into a directive's whole argument list", () => {
@@ -68,43 +71,45 @@ describe("Blade injections", () => {
     // expression. Assert both ends of it.
     const line = positionOf(editor, "@if (count($items) > 0)").row;
     const open = editor.getBuffer().getLines()[line].indexOf("(");
-    expect(scopesAt(editor, { row: line, column: open + 1 })).toContain("source.php.only");
+    assert.ok(scopesAt(editor, { row: line, column: open + 1 }).includes("source.php.only"));
     const close = editor.getBuffer().getLines()[line].lastIndexOf(")");
-    expect(scopesAt(editor, { row: line, column: close - 1 })).toContain("source.php.only");
+    assert.ok(scopesAt(editor, { row: line, column: close - 1 }).includes("source.php.only"));
   });
 
   it("keeps the directive's own parentheses out of the injection", () => {
     const line = positionOf(editor, "@if (count($items) > 0)").row;
     const open = editor.getBuffer().getLines()[line].indexOf("(");
     const scopes = scopesAt(editor, { row: line, column: open });
-    expect(scopes).not.toContain("source.php.only");
-    expect(scopes).toContain("punctuation.definition.parameters.bracket.round.blade");
+    assert.ok(!scopes.includes("source.php.only"));
+    assert.ok(scopes.includes("punctuation.definition.parameters.bracket.round.blade"));
   });
 
   it("injects PHP into a raw `<?php … ?>` block", () => {
     const position = positionOf(editor, '<?php echo "none"; ?>', 7);
-    expect(scopesAt(editor, position)).toContain("source.php.only");
+    assert.ok(scopesAt(editor, position).includes("source.php.only"));
   });
 
   it("injects JavaScript into a Livewire attribute", () => {
     const position = positionOf(editor, 'wire:click="go"', 12);
-    expect(scopesAt(editor, position)).toContain("source.js");
+    assert.ok(scopesAt(editor, position).includes("source.js"));
   });
 
   it("injects JavaScript into an Alpine attribute", () => {
     const position = positionOf(editor, 'x-data="{ n: 1 }"', 10);
-    expect(scopesAt(editor, position)).toContain("source.js");
+    assert.ok(scopesAt(editor, position).includes("source.js"));
   });
 
   it("injects PHP into a bound component prop and JavaScript into an escaped one", () => {
     const row = positionOf(editor, "<x-alert").row;
     const line = editor.getBuffer().getLines()[row];
     // `:message="$m"` binds PHP.
-    expect(scopesAt(editor, { row, column: line.indexOf('"$m"') + 1 })).toContain(
-      "source.php.only",
+    assert.ok(
+      scopesAt(editor, { row, column: line.indexOf('"$m"') + 1 }).includes("source.php.only"),
     );
     // `::raw="…"` escapes the binding, so the value stays JavaScript.
-    expect(scopesAt(editor, { row, column: line.indexOf("{ a: 1 }") + 2 })).toContain("source.js");
+    assert.ok(
+      scopesAt(editor, { row, column: line.indexOf("{ a: 1 }") + 2 }).includes("source.js"),
+    );
   });
 
   it("leaves a plain attribute value alone", () => {
@@ -112,7 +117,7 @@ describe("Blade injections", () => {
     // pick up neither injected language.
     const position = positionOf(editor, "<html>");
     const scopes = scopesAt(editor, position);
-    expect(scopes).not.toContain("source.js");
-    expect(scopes).not.toContain("source.php.only");
+    assert.ok(!scopes.includes("source.js"));
+    assert.ok(!scopes.includes("source.php.only"));
   });
 });

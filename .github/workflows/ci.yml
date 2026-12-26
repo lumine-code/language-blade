@@ -32,13 +32,11 @@ jobs:
         run: npm run format:check
 
   integration:
-    # Run the Jasmine spec suite inside a real Lumine build; the specs exercise
+    # Run Node integration tests inside a real Lumine build; the specs exercise
     # the editor runtime (text editors, modal panels, and command dispatch).
     name: Lumine integration specs
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    env:
-      LUMINE_JASMINE_REPORTER: list
     steps:
       # The package-name placeholders below are quoted so prettier leaves them
       # alone. Unquoted, a double-brace placeholder is a YAML flow mapping, and
@@ -85,13 +83,13 @@ jobs:
       - name: Install spec dependency packages
         working-directory: lumine
         run: node script/install-spec-packages.js --package ../language-blade --home "$RUNNER_TEMP/lumine-home" --github-env "$GITHUB_ENV"
-      - name: Run the Jasmine spec suite
+      - name: Run Node integration tests
         working-directory: lumine
         timeout-minutes: 20
-        run: xvfb-run --auto-servernum npm start -- --test ../language-blade/spec
+        run: xvfb-run --auto-servernum node script/test-renderer.js ../language-blade/test/integration
       - name: Validate injection policies with worker syntax
         working-directory: lumine
         timeout-minutes: 20
         env:
           LUMINE_SYNTAX_EXECUTION: worker
-        run: xvfb-run --auto-servernum npm start -- --test ../language-blade/spec/content-edit-policy-spec.js
+        run: xvfb-run --auto-servernum node script/test-renderer.js ../language-blade/test/integration/content-edit-policy.test.js

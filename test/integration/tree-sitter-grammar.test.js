@@ -1,10 +1,12 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { Point } = require("lumine");
 
-const HTML_HIGHLIGHTS_PATH = path.join(__dirname, "..", "grammars", "blade-html-highlights.scm");
+const HTML_HIGHLIGHTS_PATH = path.join(__dirname, "../..", "grammars", "blade-html-highlights.scm");
 const packagePath = (name) => {
-  const sibling = path.resolve(__dirname, "..", "..", name);
+  const sibling = path.resolve(__dirname, "../../..", name);
   return fs.existsSync(sibling) ? sibling : name;
 };
 
@@ -32,7 +34,11 @@ describe("Blade Tree-sitter grammar", () => {
   });
 
   it("tokenizes the fixture", async () => {
-    await runGrammarTests(path.join(__dirname, "fixtures", "sample.blade.php"), /<!--/, /-->/);
+    await runGrammarTests(
+      path.join(__dirname, "../../spec/fixtures", "sample.blade.php"),
+      /<!--/,
+      /-->/,
+    );
   });
 
   it("preserves HTML tag classes and empty attribute delimiters", async () => {
@@ -52,22 +58,22 @@ describe("Blade Tree-sitter grammar", () => {
     };
 
     for (const occurrence of [0, 1]) {
-      expect(scopesAt("html", 0, occurrence)).toContain("entity.name.tag.structure.html.html");
-      expect(scopesAt("div", 0, occurrence)).toContain("entity.name.tag.block.div.html");
-      expect(scopesAt("span", 0, occurrence)).toContain("entity.name.tag.inline.span.html");
+      assert.ok(scopesAt("html", 0, occurrence).includes("entity.name.tag.structure.html.html"));
+      assert.ok(scopesAt("div", 0, occurrence).includes("entity.name.tag.block.div.html"));
+      assert.ok(scopesAt("span", 0, occurrence).includes("entity.name.tag.inline.span.html"));
     }
-    expect(scopesAt("custom")).toContain("entity.name.tag.html");
-    expect(scopesAt("<custom")).toContain("punctuation.definition.tag.begin.html");
-    expect(scopesAt("/>", 1)).toContain("punctuation.definition.tag.end.html");
+    assert.ok(scopesAt("custom").includes("entity.name.tag.html"));
+    assert.ok(scopesAt("<custom").includes("punctuation.definition.tag.begin.html"));
+    assert.ok(scopesAt("/>", 1).includes("punctuation.definition.tag.end.html"));
 
     for (const [quote, opening, closing] of [
       ['"', 0, 1],
       ["'", 0, 1],
     ]) {
-      expect(scopesAt(quote, 0, opening)).toContain("punctuation.definition.string.begin.html");
-      expect(scopesAt(quote, 0, opening)).not.toContain("punctuation.definition.string.end.html");
-      expect(scopesAt(quote, 0, closing)).toContain("punctuation.definition.string.end.html");
-      expect(scopesAt(quote, 0, closing)).not.toContain("punctuation.definition.string.begin.html");
+      assert.ok(scopesAt(quote, 0, opening).includes("punctuation.definition.string.begin.html"));
+      assert.ok(!scopesAt(quote, 0, opening).includes("punctuation.definition.string.end.html"));
+      assert.ok(scopesAt(quote, 0, closing).includes("punctuation.definition.string.end.html"));
+      assert.ok(!scopesAt(quote, 0, closing).includes("punctuation.definition.string.begin.html"));
     }
   });
 
@@ -81,7 +87,8 @@ describe("Blade Tree-sitter grammar", () => {
     editor.setText(lines.join("\r\n"));
     const languageMode = editor.getBuffer().languageMode;
     await languageMode.ready;
-    expect(editor.getBuffer().getLanguageMode().rootLanguageLayer.tree.rootNode.hasError).toBe(
+    assert.equal(
+      editor.getBuffer().getLanguageMode().rootLanguageLayer.tree.rootNode.hasError,
       false,
     );
 
@@ -93,18 +100,19 @@ describe("Blade Tree-sitter grammar", () => {
       endPosition: new Point(endRow, 0),
     });
 
-    expect(captures.length).toBeLessThanOrEqual(60);
-    expect(
+    assert.ok(captures.length <= 60);
+    assert.equal(
       captures.every(
         ({ node }) => node.startPosition.row >= startRow && node.startPosition.row < endRow,
       ),
-    ).toBe(true);
+      true,
+    );
   });
 
   it("keeps unbounded HTML tag contexts leaf-rooted", () => {
     const query = fs.readFileSync(HTML_HIGHLIGHTS_PATH, "utf8");
-    expect(query).not.toMatch(/^\((?:start_tag|end_tag|self_closing_tag)\b/m);
-    expect(query).toContain('(#is? test.childOfType "start_tag end_tag")');
-    expect(query).toContain('(#is? test.childOfType "start_tag end_tag self_closing_tag")');
+    assert.doesNotMatch(query, /^\((?:start_tag|end_tag|self_closing_tag)\b/m);
+    assert.ok(query.includes('(#is? test.childOfType "start_tag end_tag")'));
+    assert.ok(query.includes('(#is? test.childOfType "start_tag end_tag self_closing_tag")'));
   });
 });

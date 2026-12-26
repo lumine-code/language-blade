@@ -46,18 +46,15 @@ module.exports = [
     },
   },
   {
-    // Jasmine specs run in the editor's test runner with its fake-clock helper.
-    files: ["spec/**", "**/*-spec.js"],
+    files: ["spec/helpers/**", "test/integration/**"],
     languageOptions: {
       globals: {
-        ...globals.jasmine,
-        // Globals the editor's spec runner installs on `window`; see
-        // spec/helpers/ and spec/runners/ in the editor.
-        advanceClock: "readonly",
-        waits: "readonly",
-        waitsFor: "readonly",
-        waitsForPromise: "readonly",
-        runs: "readonly",
+        // Helpers provided by the Lumine test window.
+        conditionPromise: "readonly",
+        emitterEventPromise: "readonly",
+        flushMicrotasks: "readonly",
+        timeoutPromise: "readonly",
+        waitForFrames: "readonly",
         runGrammarTests: "readonly",
         runFoldsTests: "readonly",
         normalizeTreeSitterTextData: "readonly",

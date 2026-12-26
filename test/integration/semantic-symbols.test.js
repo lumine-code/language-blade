@@ -1,16 +1,17 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
-const fixtures = require("./fixtures/symbols.json");
+const fixtures = require("../../spec/fixtures/symbols.json");
 const packagePath = (name) => {
-  const sibling = path.resolve(__dirname, "..", "..", name);
+  const sibling = path.resolve(__dirname, "../../..", name);
   return fs.existsSync(sibling) ? sibling : name;
 };
 
-describe(`${path.basename(path.resolve(__dirname, ".."))} semantic buffer symbols`, () => {
+describe(`${path.basename(path.resolve(__dirname, "../.."))} semantic buffer symbols`, () => {
   let editor;
   beforeEach(async () => {
-    jasmine.useRealClock();
-    await lumine.packages.activatePackage(path.resolve(__dirname, ".."));
+    await lumine.packages.activatePackage(path.resolve(__dirname, "../.."));
     await lumine.packages.activatePackage(packagePath("symbol-tree-sitter"));
   });
   afterEach(() => editor?.destroy());
@@ -28,13 +29,18 @@ describe(`${path.basename(path.resolve(__dirname, ".."))} semantic buffer symbol
       });
       const found = symbols.map(({ name, tag }) => ({ name, tag }));
       for (const expected of fixture.symbols)
-        expect(found).toContain(jasmine.objectContaining(expected));
+        assert.ok(
+          found.some((symbol) =>
+            Object.entries(expected).every(([key, value]) => symbol[key] === value),
+          ),
+          JSON.stringify(expected),
+        );
       for (const name of fixture.absent ?? [])
-        expect(symbols.map((symbol) => symbol.name)).not.toContain(name);
-      if (fixture.only) expect(found).toEqual(fixture.symbols);
+        assert.ok(!symbols.map((symbol) => symbol.name).includes(name));
+      if (fixture.only) assert.deepEqual(found, fixture.symbols);
       for (const symbol of symbols) {
-        expect(symbol.range.isEmpty()).toBe(false);
-        expect(symbol.range.containsPoint(symbol.position)).toBe(true);
+        assert.equal(symbol.range.isEmpty(), false);
+        assert.equal(symbol.range.containsPoint(symbol.position), true);
       }
       editor.setText(fixture.text.replace(fixture.symbols[0].name.split(".")[0], "renamed"));
       await editor.whenGrammarSettled();
@@ -42,7 +48,10 @@ describe(`${path.basename(path.resolve(__dirname, ".."))} semantic buffer symbol
         sourceId: "symbol-tree-sitter",
         signal: new AbortController().signal,
       });
-      expect(updated.some((symbol) => symbol.name === fixture.symbols[0].name)).toBe(false);
+      assert.equal(
+        updated.some((symbol) => symbol.name === fixture.symbols[0].name),
+        false,
+      );
     });
   }
 });

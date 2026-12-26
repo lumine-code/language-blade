@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("Blade upstream parser regressions", () => {
   let editor;
 
@@ -13,9 +15,9 @@ describe("Blade upstream parser regressions", () => {
     editor.setText(
       "@if($visible)\n  @if($nested)\n    <div>Hello</div>\n  @else\n    <span>Other</span>\n  @endif\n@endif\n",
     );
-    expect(await editor.whenGrammarSettled()).toBe(true);
+    assert.equal(await editor.whenGrammarSettled(), true);
     const root = editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent);
-    expect(root.hasError).toBe(false);
-    expect(root.descendantsOfType("conditional").length).toBe(2);
+    assert.equal(root.hasError, false);
+    assert.equal(root.descendantsOfType("conditional").length, 2);
   });
 });
